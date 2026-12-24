@@ -37,4 +37,4 @@ To take a new Select2 release, change its version in `package.json` and run both
 
 ## License
 
-MIT. Select2 is copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors.
+[MIT](LICENSE). Mentat includes Select2, which has its own [MIT license](LICENSE-select2.md).
