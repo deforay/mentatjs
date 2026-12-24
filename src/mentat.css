@@ -282,6 +282,30 @@
   background-color: color-mix(in srgb, var(--mentat-accent) 10%, var(--mentat-surface));
 }
 
+/* With checkboxes each row starts with a box, and the box holds the tick. */
+.mentat-checkboxes .select2-results__option--selectable::before {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+  content: "";
+  background: var(--mentat-surface) center / 12px no-repeat;
+  border: 1px solid #94a3b8;
+  border-radius: 3px;
+}
+
+.mentat-checkboxes .select2-results__option--selected.select2-results__option--selectable::before {
+  background-color: var(--mentat-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  border-color: var(--mentat-accent);
+}
+
+.select2-container--default .mentat-checkboxes .select2-results__option--selected.select2-results__option--selectable::after {
+  display: none;
+}
+
 /* A tick, so a chosen option does not depend on color. */
 .select2-container--default .select2-results__option--selected.select2-results__option--selectable::after {
   position: absolute;

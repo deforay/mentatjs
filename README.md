@@ -15,7 +15,7 @@ Mentat draws searchable dropdowns on jQuery pages. It contains the official [Sel
 
 Every [Select2 option, command and event](https://select2.org/configuration/options-api) works. A page that calls `.select2()` needs no change.
 
-Open `demo/index.html` in a browser to see each feature.
+Try each feature in the [live demo](https://deforay.github.io/mentatjs/demo/). The same page is at `demo/index.html`.
 
 If a short `dialog` cuts the list off, give the dialog the style `overflow: visible`. If a dropdown is drawn while it is hidden, set `width: '100%'`.
 
@@ -71,6 +71,8 @@ Mentat reads the presets at each opening, so a page can refill the `datalist`. `
 |---|---|
 | `decodeText: true` | Shows a stored name such as `Tom &amp; Jerry` as it was typed. The name never becomes markup. |
 | `$.fn.mentat.texts({...})` | Sets the texts of every dropdown on the page, such as `noResults` and `searching`. |
+| `checkboxes: true` | Each row of a multiple list starts with a tick box, and the list stays open while the user ticks. `closeOnSelect: true` closes it after each choice. In the HTML, use `data-checkboxes="true"`. |
+| Tab | Tab closes the list and chooses nothing. Enter chooses the marked row. Where the user can add values, Tab adds the typed text. |
 | Search | The user types in the box itself. The list has no search field of its own. |
 | `typeFirst: true` | No list shows before the first letter. For single lists. |
 | Letters | A letter typed on a closed single list opens it and starts the search. |

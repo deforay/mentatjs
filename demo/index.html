@@ -21,18 +21,23 @@
 </head>
 <body>
 <h1>Mentat</h1>
-<p>Searchable dropdowns for jQuery pages, built on Select2. <a href="https://github.com/deforay/mentatjs">Source and README</a></p>
+<p>Searchable dropdowns for jQuery pages, built on Select2. <a href="https://deforay.github.io/mentatjs/">Docs</a> · <a href="https://github.com/deforay/mentatjs">Source</a></p>
 
 <form id="form"><main>
   <section>
     <h2><label for="single">Single</label></h2>
-    <p>Open it and type in the box. Clear it with the cross.</p>
+    <p>Open it and type in the box. Enter picks the marked row, and Tab leaves the list without a pick. Clear it with the cross.</p>
     <select id="single" name="fruit" class="fruit"></select>
   </section>
   <section>
     <h2><label for="multiple">Multiple</label></h2>
     <p>Pick several. The cross at the end removes them all.</p>
     <select id="multiple" name="fruits[]" class="fruit" multiple></select>
+  </section>
+  <section>
+    <h2><label for="ticks">Checkboxes</label></h2>
+    <p>The list stays open while you tick. With more than three ticks, the box shows their number.</p>
+    <select id="ticks" name="ticks[]" class="fruit" multiple></select>
   </section>
   <section>
     <h2><label for="long">20,000 options</label></h2>
@@ -61,7 +66,7 @@
   </section>
   <section>
     <h2><label for="tags">New values</label></h2>
-    <p>Type a value that is not in the list, then press Enter.</p>
+    <p>Type a value that is not in the list, then press Enter or Tab.</p>
     <select id="tags" name="tags[]" class="fruit" multiple></select>
   </section>
   <section>
@@ -121,6 +126,7 @@
 
   $('#single').mentat({ placeholder: 'Select a fruit', allowClear: true });
   $('#multiple').val(['Apple', 'Mango']).mentat({ placeholder: 'Select fruits', allowClear: true });
+  $('#ticks').val(['Apple', 'Cherry', 'Mango', 'Papaya']).mentat({ placeholder: 'Tick fruits', checkboxes: true });
   $('#type').mentat({ placeholder: 'Type a site number', typeFirst: true });
   $('#group').mentat({ placeholder: 'Select a result' });
   $('#tags').mentat({ placeholder: 'Type a value', tags: true });

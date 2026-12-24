@@ -1,5 +1,5 @@
 /*!
- * Mentat 1.4.0 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 1.5.0 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6970,6 +6970,21 @@ const editable = (function ($) {
     }
   }
 
+  // Select2 chooses the marked row on Tab, so a user who only leaves the list changes its value.
+  // Here Tab closes the list. It keeps typed text only where the user can add values.
+  function closeOnTab(select, event) {
+    const drawn = $(select).data('select2');
+    if (event.key !== 'Tab' || !drawn?.isOpen()) {
+      return;
+    }
+    const search = (drawn.dropdown.$search || drawn.selection.$search)?.[0];
+    if (drawn.options.get('tags') && search?.value.trim()) {
+      return;
+    }
+    event.stopImmediatePropagation();
+    drawn.close();
+  }
+
   // Select2 sends one change event per choice when it clears a multiple list, and then
   // chooses the blank option. This sends one event and leaves nothing chosen.
   function clearAll(select, event) {
@@ -7007,6 +7022,11 @@ const editable = (function ($) {
     }
     const typeFirst = options.typeFirst && !select.multiple;
     const countAfter = Number(select.dataset.countAfter ?? options.countAfter ?? select2.defaults.defaults.countAfter ?? COUNT_AFTER);
+    const checkboxes = select.multiple && (options.checkboxes ?? select.dataset.checkboxes === 'true');
+    if (checkboxes) {
+      options.closeOnSelect ??= false;
+    }
+    delete options.checkboxes;
     delete options.countAfter;
     delete options.decodeText;
     delete options.typeFirst;
@@ -7034,7 +7054,12 @@ const editable = (function ($) {
         }
         focusSearch(select);
       });
-    const { $selection } = $(select).data('select2');
+    const { $selection, dropdown } = $(select).data('select2');
+    dropdown.$dropdown.toggleClass('mentat-checkboxes', checkboxes);
+    // The search box of a single list is in the dropdown, and that of a multiple list in the box.
+    for (const part of [$selection[0], dropdown.$dropdown[0]]) {
+      part.addEventListener('keydown', (event) => closeOnTab(select, event), true);
+    }
     $selection.on('keydown', (event) => openOnLetter(select, event));
     if (select.multiple) {
       $(select).data('select2').on('selection:update', () => countChoices(select, countAfter));
@@ -7087,7 +7112,7 @@ const editable = (function ($) {
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '1.4.0';
+  mentat.version = '1.5.0';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));
 }());

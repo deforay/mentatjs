@@ -6,6 +6,14 @@ import { JSDOM } from 'jsdom';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
 
+// Mentat reads the key, and Select2 its number, which jsdom leaves out.
+function press(window, key, number) {
+  const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'which', { value: number });
+  window.document.activeElement.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
 function page(jquery, body) {
   const { window } = new JSDOM(`<!DOCTYPE html><body>${body}`, { runScripts: 'outside-only', pretendToBeVisual: true });
   window.eval(read(`node_modules/${jquery}/dist/jquery.js`));
@@ -457,6 +465,62 @@ for (const jquery of ['jquery3', 'jquery4']) {
     $('#one').select2().select2('open');
     await wait();
     assert.equal($('#box > .select2-container--open').length, 1);
+  });
+
+  check('checkboxes are for multiple lists, which then stay open', FORM, async ({ $, pick }) => {
+    const ticks = () => $('.select2-dropdown.mentat-checkboxes').length;
+    $('#one').mentat({ checkboxes: true }).mentat('open');
+    assert.equal(ticks(), 0);
+    $('#one').mentat('close');
+    $('#many').mentat({ checkboxes: true }).mentat('open');
+    await wait();
+    assert.equal(ticks(), 1);
+    pick('One');
+    pick('Two');
+    assert.deepEqual(Array.from($('#many').val()), ['1', '2', '3']);
+    assert.ok($('#many').data('select2').isOpen());
+    $('#many').mentat('close').mentat({ checkboxes: true, closeOnSelect: true }).mentat('open');
+    await wait();
+    pick('One');
+    assert.ok(!$('#many').data('select2').isOpen());
+    $('#many').attr('data-checkboxes', 'true').mentat().mentat('open');
+    assert.equal(ticks(), 1);
+    $('#many').mentat('close').removeAttr('data-checkboxes').removeData().mentat('destroy').mentat().mentat('open');
+    assert.equal(ticks(), 0);
+  });
+
+  check('Tab closes the list and chooses nothing, and Enter chooses', FORM, async ({ $, window }) => {
+    const search = async (id, text) => {
+      $(id).mentat('open');
+      await wait();
+      $(window.document.activeElement).val(text).trigger('input');
+      await wait();
+    };
+    for (const [id, text, before, after] of [['#one', 'app', 'b'], ['#many', 'two', '3', '2,3']]) {
+      $(id).mentat();
+      await search(id, text);
+      assert.equal(press(window, 'Tab', 9), false, `${id}: the focus moves on`);
+      assert.ok(!$(id).data('select2').isOpen());
+      assert.equal(String($(id).val()), before);
+      if (!after) { continue; } // jsdom does not run Enter on a single list. Browsers do.
+      await search(id, text);
+      press(window, 'Enter', 13);
+      assert.equal(String($(id).val()), after);
+      $(id).mentat('close');
+    }
+  });
+
+  check('Tab adds typed text where the user can add values', FORM, async ({ $, window }) => {
+    $('#many').mentat({ tags: true }).mentat('open');
+    await wait();
+    press(window, 'Tab', 9);
+    assert.deepEqual(Array.from($('#many').val()), ['3']);
+    $('#many').mentat('open');
+    await wait();
+    $(window.document.activeElement).val('Four').trigger('input');
+    await wait();
+    press(window, 'Tab', 9);
+    assert.deepEqual(Array.from($('#many').val()), ['3', 'Four']);
   });
 
   check('a copied row gets a dropdown of its own', `<div class="row">${FORM}</div>`, ({ $, shown }) => {
