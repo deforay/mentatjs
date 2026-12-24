@@ -4,7 +4,7 @@
   const select2 = $.fn.select2;
   const PAGE = 100;
   const COUNT_AFTER = 3;
-  const texts = { selected: '%s selected' };
+  const texts = { selected: '%s selected', selectAll: 'Select all' };
   const POP_UP = 'dialog, [role="dialog"], .modal';
 
   // Stored names can hold < > & as entities. A textarea reads them and builds no element.
@@ -85,6 +85,56 @@
     };
   }
 
+  // A click on a row takes the focus from the search box, and then the keys do nothing.
+  function keepFocus(select) {
+    if ($(select).data('select2')?.isOpen()) {
+      focusSearch(select);
+    }
+  }
+
+  const canChoose = (option) => !option.disabled && !option.closest('optgroup')?.disabled && option.value !== '';
+
+  // The first row of the list: it chooses every option, or none when all are chosen.
+  // To Select2 it is an option like the others, so the mouse, the keys and the tick work.
+  function addSelectAll(select, options) {
+    const row = new Option('', 'mentat-select-all');
+    const all = () => Array.from(select.options).filter(canChoose);
+    const isRow = (event) => event.params?.args.data.element === row;
+    const markRow = () => { row.selected = all().every((option) => option.selected); };
+    const { transport } = options.ajax;
+    options.ajax.transport = (request, done) => transport(request, (answer) => {
+      const isStart = !request.data.term && (request.data.page || 1) === 1;
+      if (isStart && all().length > 1) {
+        markRow();
+        answer.results.unshift({ id: row.value, text: texts.selectAll, element: row });
+      }
+      done(answer);
+    });
+    return (drawn) => {
+      const { results } = drawn;
+      drawn.on('results:all', () => {
+        const [first, second] = results.$results.find('.select2-results__option--selectable');
+        if (!first?.id.endsWith(row.value)) return;
+        first.classList.add('mentat-select-all');
+        // Enter on a list that just opened must not choose everything.
+        if (second && first.classList.contains('select2-results__option--highlighted')) $(second).trigger('mouseenter');
+      });
+      $(select).on('change.mentat', () => {
+        markRow();
+        results.setClasses();
+      }).on('select2:selecting.mentat select2:unselecting.mentat', (event) => {
+        if (!isRow(event)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const choose = !row.selected;
+        all().forEach((option) => { option.selected = choose; });
+        $(select).trigger('input').trigger('change');
+        drawn.dropdown._positionDropdown?.();
+        keepFocus(select);
+      });
+    };
+  }
+
   // Select2 moves the focus a moment after it opens, and loses a key typed before that.
   function focusSearch(select) {
     const drawn = $(select).data('select2');
@@ -141,6 +191,16 @@
     drawn.close();
   }
 
+  // Select2 closes the list on Enter on a chosen row. With checkboxes, Enter clears the box.
+  function untickOnEnter(select, event) {
+    const row = $(select).data('select2').results.getHighlightedResults();
+    if (event.key === 'Enter' && row.hasClass('select2-results__option--selected')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      row.trigger('mouseup');
+    }
+  }
+
   // Select2 sends one change event per choice when it clears a multiple list, and then
   // chooses the blank option. This sends one event and leaves nothing chosen.
   function clearAll(select, event) {
@@ -182,7 +242,9 @@
     if (checkboxes) {
       options.closeOnSelect ??= false;
     }
+    const selectAll = select.multiple && (options.selectAll ?? select.dataset.selectAll === 'true');
     delete options.checkboxes;
+    delete options.selectAll;
     delete options.countAfter;
     delete options.decodeText;
     delete options.typeFirst;
@@ -197,8 +259,10 @@
         options.dropdownParent = $(popUp);
       }
     }
+    let startSelectAll = null;
     if (!options.ajax && !options.data && !options.dataAdapter && !select.dataset.ajaxUrl) {
       options.ajax = pagesOf(select, options);
+      startSelectAll = selectAll ? addSelectAll(select, options) : null;
     }
     forgetCopy(select);
     select2.call($(select), options);
@@ -210,8 +274,13 @@
         }
         focusSearch(select);
       });
+    startSelectAll?.($(select).data('select2'));
     const { $selection, dropdown } = $(select).data('select2');
     dropdown.$dropdown.toggleClass('mentat-checkboxes', checkboxes);
+    if (checkboxes) {
+      $(select).on('select2:select.mentat select2:unselect.mentat', () => keepFocus(select));
+      $selection[0].addEventListener('keydown', (event) => dropdown.$dropdown[0].isConnected && untickOnEnter(select, event), true);
+    }
     // The search box of a single list is in the dropdown, and that of a multiple list in the box.
     for (const part of [$selection[0], dropdown.$dropdown[0]]) {
       part.addEventListener('keydown', (event) => closeOnTab(select, event), true);
@@ -254,9 +323,9 @@
   }
 
   // Sets the texts of every dropdown on the page: noResults, searching, and so on.
-  mentat.texts = function ({ useTyped, orSelect, selected, ...others }) {
+  mentat.texts = function ({ useTyped, orSelect, selected, selectAll, ...others }) {
     Object.assign(editable.texts, useTyped && { useTyped }, orSelect && { orSelect });
-    Object.assign(texts, selected && { selected });
+    Object.assign(texts, selected && { selected }, selectAll && { selectAll });
     const language = {};
     for (const [name, text] of Object.entries(others)) {
       language[name] = typeof text === 'function' ? text : () => text;

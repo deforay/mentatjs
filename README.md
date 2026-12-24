@@ -72,6 +72,7 @@ Mentat reads the presets at each opening, so a page can refill the `datalist`. `
 | `decodeText: true` | Shows a stored name such as `Tom &amp; Jerry` as it was typed. The name never becomes markup. |
 | `$.fn.mentat.texts({...})` | Sets the texts of every dropdown on the page, such as `noResults` and `searching`. |
 | `checkboxes: true` | Each row of a multiple list starts with a tick box, and the list stays open while the user ticks. `closeOnSelect: true` closes it after each choice. In the HTML, use `data-checkboxes="true"`. |
+| `selectAll: true` | A multiple list starts with a row that chooses every option, or none when all are chosen. It sends one `change`. The row leaves while the user searches. In the HTML, use `data-select-all="true"`. `$.fn.mentat.texts({ selectAll: 'Select all' })` sets the text. |
 | Tab | Tab closes the list and chooses nothing. Enter chooses the marked row. Where the user can add values, Tab adds the typed text. |
 | Search | The user types in the box itself. The list has no search field of its own. |
 | `typeFirst: true` | No list shows before the first letter. For single lists. |

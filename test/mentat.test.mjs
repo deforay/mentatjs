@@ -467,7 +467,7 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal($('#box > .select2-container--open').length, 1);
   });
 
-  check('checkboxes are for multiple lists, which then stay open', FORM, async ({ $, pick }) => {
+  check('checkboxes are for multiple lists, which then stay open', FORM, async ({ $, pick, window }) => {
     const ticks = () => $('.select2-dropdown.mentat-checkboxes').length;
     $('#one').mentat({ checkboxes: true }).mentat('open');
     assert.equal(ticks(), 0);
@@ -479,6 +479,16 @@ for (const jquery of ['jquery3', 'jquery4']) {
     pick('Two');
     assert.deepEqual(Array.from($('#many').val()), ['1', '2', '3']);
     assert.ok($('#many').data('select2').isOpen());
+    const enter = () => window.document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', which: 13, keyCode: 13, bubbles: true, cancelable: true }));
+    window.document.activeElement.blur();
+    pick('Two');
+    assert.ok(window.document.activeElement.matches('.select2-search__field'), 'the keys still work after a click');
+    const row = $('.select2-results__option').filter((_, element) => element.textContent === 'One').trigger('mouseenter');
+    enter();
+    assert.deepEqual(Array.from($('#many').val()), ['3']);
+    enter();
+    assert.deepEqual(Array.from($('#many').val()), ['1', '3']);
+    assert.ok(row[0].isConnected);
     $('#many').mentat('close').mentat({ checkboxes: true, closeOnSelect: true }).mentat('open');
     await wait();
     pick('One');
@@ -487,6 +497,39 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal(ticks(), 1);
     $('#many').mentat('close').removeAttr('data-checkboxes').removeData().mentat('destroy').mentat().mentat('open');
     assert.equal(ticks(), 0);
+  });
+
+  check('selectAll chooses every option with one change, and none the second time', FIVE, async ({ $, rows, pick, window }) => {
+    $.fn.mentat.texts({ selectAll: 'All of <them>' });
+    const five = $('#five').val([]).append('<option disabled value="9">Closed</option>').mentat({ selectAll: true, checkboxes: true });
+    const ticked = () => String($('.mentat-select-all').hasClass('select2-results__option--selected'));
+    let changes = 0;
+    five.on('change', () => { changes += 1; }).mentat('open');
+    await wait();
+    assert.equal(rows()[0], 'All of <them>');
+    assert.equal(ticked(), 'false');
+    assert.ok(!$('.mentat-select-all').hasClass('select2-results__option--highlighted'));
+    window.document.activeElement.blur();
+    pick('All of <them>');
+    assert.equal(five.val().length, 5);
+    assert.equal(changes, 1);
+    assert.ok(window.document.activeElement.matches('.select2-search__field'));
+    assert.equal(ticked(), 'true');
+    assert.ok(five.data('select2').isOpen());
+    pick(rows()[1]);
+    assert.equal(five.val().length, 4);
+    assert.equal(ticked(), 'false');
+    pick('All of <them>');
+    assert.equal(five.val().length, 5);
+    pick('All of <them>');
+    assert.equal(five.val().length, 0);
+    assert.equal(changes, 4);
+    $(window.document.activeElement).val('e').trigger('input');
+    await wait();
+    assert.ok(!rows().includes('All of <them>'));
+    five.mentat('close').mentat('destroy').mentat().mentat('open');
+    await wait();
+    assert.ok(!rows().includes('All of <them>'));
   });
 
   check('Tab closes the list and chooses nothing, and Enter chooses', FORM, async ({ $, window }) => {
