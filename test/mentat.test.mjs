@@ -196,6 +196,69 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal(seen.length, 0);
   });
 
+  const SELECT = `<form><div><label for="r">Result</label><select id="r" name="r" class="form-control needed" title="Enter the result" data-value="1250">
+    <option value="">-- Select --</option><option value="Failed">Failed</option><option value="&lt; 40">&lt; 40</option></select></div></form>`;
+  const open = ({ $, window }) => {
+    $('#r').mentat('open');
+    return Array.from(window.document.querySelectorAll('.mentat-row'), (row) => row.textContent);
+  };
+
+  check('editable select: a text field takes its place, with its value and its handlers', SELECT, (page) => {
+    const { $, window } = page;
+    const seen = [];
+    $('#r').on('change.mine', () => seen.push('before'));
+    const field = $('#r').mentat().mentat({ editable: true }).on('change', () => seen.push('after'));
+    assert.equal($('.select2-container').length, 0);
+    assert.equal(field[0], window.document.getElementById('r'));
+    assert.equal(field[0].tagName, 'INPUT');
+    assert.equal(field.attr('title'), 'Enter the result');
+    assert.equal(field.attr('placeholder'), '-- Select --');
+    assert.ok(field.hasClass('needed'));
+    assert.equal($('form').serialize(), 'r=1250');
+    assert.deepEqual(open(page), ['Failed', '< 40']);
+    field.trigger('change');
+    assert.deepEqual(seen, ['before', 'after']);
+    $('#r').off('change.mine').trigger('change');
+    assert.deepEqual(seen, ['before', 'after', 'after']);
+  });
+
+  check('editable select: a script sets any value, and new presets keep it', SELECT, (page) => {
+    const { $ } = page;
+    $('#r').mentat({ editable: true });
+    $('#r').val('85000').mentat('presets', '<option value="">x</option><option value="Invalid">Invalid</option><img src=x onerror="window.bad=1">');
+    assert.equal($('form').serialize(), 'r=85000');
+    assert.deepEqual(open(page), ['Invalid']);
+    $('#r').mentat('close').mentat('presets', ['A', 'B']);
+    assert.deepEqual(open(page), ['A', 'B']);
+    assert.equal(page.window.bad, undefined);
+  });
+
+  check('editable select: a copied row has the same presets', SELECT, (page) => {
+    const { $, window } = page;
+    $('#r').mentat({ editable: true });
+    $('#r').clone().attr('id', 'copy').appendTo('form').mentat({ editable: true }).mentat('open');
+    assert.equal(window.document.querySelectorAll('.mentat-row').length, 2);
+  });
+
+  check('editable select: destroy brings the select back with the typed value', SELECT, ({ $ }) => {
+    let changes = 0;
+    $('#r').mentat({ editable: true }).on('change', () => changes++).val('77').mentat('destroy');
+    assert.equal($('#r')[0].tagName, 'SELECT');
+    assert.equal($('form').serialize(), 'r=77');
+    $('#r').trigger('change');
+    assert.equal(changes, 1);
+  });
+
+  check('editable multiple list: the user adds a choice of their own', FORM, async ({ $, window }) => {
+    $('#many').mentat({ editable: true }).mentat('open');
+    const search = window.document.activeElement;
+    search.value = 'Four';
+    $(search).trigger('input');
+    await wait();
+    $('.select2-results__option').first().trigger('mouseup');
+    assert.deepEqual([...$('#many').val()], ['3', 'Four']);
+  });
+
   check('editable: text inside a preset does not pick it', RESULT, (page) => {
     const { field, type, key, marked } = box(page);
     type('detected');

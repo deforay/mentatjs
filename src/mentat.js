@@ -184,18 +184,24 @@
         this.off('.mentat');
       }
       const fields = this.filter('input');
-      fields.each((_, input) => editable.command(input, options));
+      fields.each((_, input) => editable.command(input, options, ...values));
       const selects = this.not(fields);
       return fields.length > 0 && selects.length === 0 ? this : select2.call(selects, options, ...values);
     }
     // The drawn box has the class "select2", so $('.select2') finds it as well.
-    return this.each(function () {
-      if (this instanceof HTMLSelectElement) {
-        draw(this, options);
-      } else if (this instanceof HTMLInputElement) {
-        editable.attach(this, options);
+    // An editable select becomes a text field, so the answer holds the field.
+    return this.pushStack(this.toArray().map((element) => {
+      const { editable: isEditable, ...rest } = options ?? {};
+      if (element instanceof HTMLInputElement) {
+        editable.attach(element, rest);
+      } else if (element instanceof HTMLSelectElement) {
+        if (isEditable && !element.multiple) {
+          return editable.fromSelect(element, rest);
+        }
+        draw(element, isEditable ? { tags: true, ...rest } : rest);
       }
-    });
+      return element;
+    }));
   }
 
   // Sets the texts of every dropdown on the page: noResults, searching, and so on.

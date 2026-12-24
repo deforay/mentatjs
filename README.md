@@ -32,6 +32,22 @@ If a short `dialog` cuts the list off, give the dialog the style `overflow: visi
 </script>
 ```
 
+A `<select>` can be the source as well:
+
+```html
+<select id="result" name="result" data-value="1250">
+  <option value="">Type or select</option>
+  <option value="Failed">Failed</option>
+</select>
+<script>
+  $('#result').mentat({ editable: true });
+</script>
+```
+
+A text field takes the place of the `<select>`, with the same name, ID, attributes and jQuery handlers. The blank option gives the hint. `data-value` gives a value that is not in the list. The field shows and sends the value of an option, not its text. Keep no variable with the old `<select>`: `mentat()` returns the new field.
+
+On a multiple list, `editable: true` lets the user add choices.
+
 The user types a value or selects a preset. The arrow in its own button marks the box as editable. The field stays an ordinary text field.
 
 | Key | What it does |
@@ -44,9 +60,10 @@ The user types a value or selects a preset. The arrow in its own button marks th
 | Option | Type | Description | Default |
 |---|---|---|---|
 | `placeholder` | string | The hint in the empty field. | The `placeholder` of the field |
+| `editable` | boolean | Lets the user type in a `<select>`. | `false` |
 | `presets` | array or function | The presets, in place of a `datalist`. | The `datalist` of the field |
 
-Mentat reads the presets at each opening, so a page can refill the `datalist`. `$('#result').mentat('open')`, `'close'` and `'destroy'` work as on a dropdown. `$.fn.mentat.texts({ useTyped: 'Use %s', orSelect: 'Or select' })` sets the two texts of the list.
+Mentat reads the presets at each opening, so a page can refill the `datalist`. `$('#result').mentat('presets', list)` sets other presets and keeps the value. The list is an array, a function, or the HTML of options. `$('#result').mentat('open')`, `'close'` and `'destroy'` work as on a dropdown. `$.fn.mentat.texts({ useTyped: 'Use %s', orSelect: 'Or select' })` sets the two texts of the list.
 
 ## Additions
 

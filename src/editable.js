@@ -1,11 +1,13 @@
 /* The editable box: a text field with a list of presets. The field stays an ordinary field. */
-const editable = (function () {
+const editable = (function ($) {
   'use strict';
 
   const ROWS = 1000;
   const ARROW = 34;
   const texts = { useTyped: 'Use %s', orSelect: 'Or select' };
   const boxes = new WeakMap();
+  // The presets of each field that was a select, by its key. A copied row brings the key along.
+  const presetsByKey = new Map();
   let panel = null;
   let field = null;
   let rows = [];
@@ -20,7 +22,7 @@ const editable = (function () {
   // Read at each opening, so a list that was refilled is right.
   function presetsOf(input) {
     const { options, listId } = boxes.get(input);
-    const source = options.presets ?? document.getElementById(listId)?.options ?? [];
+    const source = presetsByKey.get(input.dataset.mentatKey) ?? options.presets ?? document.getElementById(listId)?.options ?? [];
     const presets = Array.from(typeof source === 'function' ? source() : source, (preset) => (
       preset instanceof HTMLOptionElement
         ? { value: preset.value.trim(), text: (preset.text || preset.label || preset.value).trim() }
@@ -246,6 +248,64 @@ const editable = (function () {
     },
   };
 
+  // The handlers that jQuery holds for one element go to the other.
+  function moveHandlers(from, to) {
+    for (const handlers of Object.values($._data(from, 'events') ?? {})) {
+      for (const { origType, namespace, selector, data, handler } of [...handlers]) {
+        $(to).on([origType, namespace].filter(Boolean).join('.'), selector, data, handler);
+      }
+    }
+    $(from).off();
+  }
+
+  // A select holds only its own options, so a text field takes its place: same name, id, classes
+  // and handlers. Scripts can then set any value, make it read-only, and hear the typing.
+  function fromSelect(select, options) {
+    if ($(select).data('select2')) {
+      $(select).mentat('destroy');
+    }
+    const input = document.createElement('input');
+    for (const { name, value } of select.attributes) {
+      if (!['multiple', 'size', 'data-value'].includes(name)) {
+        input.setAttribute(name, value);
+      }
+    }
+    input.type = 'text';
+    input.setAttribute('value', select.dataset.value ?? select.value);
+    input.disabled = select.disabled;
+    input.dataset.mentatKey = `${++count}`;
+    const blank = Array.from(select.options).find((option) => option.value === '');
+    presetsByKey.set(input.dataset.mentatKey, options.presets ?? Array.from(select.options));
+    select.replaceWith(input);
+    moveHandlers(select, input);
+    attach(input, { ...options, placeholder: options.placeholder ?? blank?.text.trim() });
+    boxes.get(input).select = select;
+    return input;
+  }
+
+  function putBack(input, select) {
+    if (!Array.from(select.options).some((option) => option.value === input.value)) {
+      select.add(new Option(input.value, input.value));
+    }
+    select.value = input.value;
+    select.disabled = input.disabled;
+    presetsByKey.delete(input.dataset.mentatKey);
+    input.replaceWith(select);
+    moveHandlers(input, select);
+  }
+
+  // Takes an array, a function, or the HTML of options. The value of the field stays.
+  function setPresets(input, presets) {
+    let list = presets;
+    if (typeof presets === 'string') {
+      const holder = document.createElement('template');
+      holder.innerHTML = presets;
+      list = Array.from(holder.content.querySelectorAll('option'));
+    }
+    input.dataset.mentatKey ||= `${++count}`;
+    presetsByKey.set(input.dataset.mentatKey, list ?? []);
+  }
+
   function destroy(input) {
     const box = boxes.get(input);
     if (!box) {
@@ -258,6 +318,9 @@ const editable = (function () {
       input.removeEventListener(type, listener, type === 'change');
     }
     input.classList.remove('mentat-editable', 'mentat-on-arrow');
+    if (box.select) {
+      putBack(input, box.select);
+    }
     for (const name of ['role', 'aria-expanded', 'aria-autocomplete', 'aria-controls', 'data-mentat-list']) {
       input.removeAttribute(name);
     }
@@ -270,7 +333,7 @@ const editable = (function () {
   function attach(input, options = {}) {
     // A copied row brings the name of the list, because the attribute "list" is gone.
     const listId = input.getAttribute('list') || input.dataset.mentatList;
-    if (!listId && !options.presets) {
+    if (!listId && !options.presets && !presetsByKey.has(input.dataset.mentatKey)) {
       return;
     }
     destroy(input);
@@ -293,7 +356,7 @@ const editable = (function () {
     }
   }
 
-  function command(input, name) {
+  function command(input, name, value) {
     if (!boxes.has(input)) {
       return;
     }
@@ -301,10 +364,12 @@ const editable = (function () {
       open(input, true);
     } else if (name === 'close' && field === input) {
       close();
+    } else if (name === 'presets') {
+      setPresets(input, value);
     } else if (name === 'destroy') {
       destroy(input);
     }
   }
 
-  return { attach, command, texts };
-}());
+  return { attach, command, fromSelect, texts };
+}(jQuery));
