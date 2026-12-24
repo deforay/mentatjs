@@ -94,7 +94,7 @@ for (const jquery of ['jquery3', 'jquery4']) {
   });
 
   check('a placeholder that is a list of texts never becomes markup', '<select id="one"><option value=""></option></select>', ({ $, window }) => {
-    $('#one').attr('data-placeholder', '{"id":"","text":["<img src=x>"]}').select2();
+    $('#one').select2({ placeholder: { id: '', text: ['<img src=x>'] } });
     assert.equal(window.document.querySelectorAll('img').length, 0);
   });
 
@@ -105,7 +105,10 @@ for (const jquery of ['jquery3', 'jquery4']) {
 
   check('the loading text never becomes markup', '<select id="far"></select>', async ({ $, rows, window }) => {
     $.fn.mentat.texts({ loadingMore: '<img src=x>' });
-    const ajax = { transport: (_, done) => done({ results: [{ id: 1, text: 'One' }], pagination: { more: true } }) };
+    // Only the first page answers, so the text stays on the screen.
+    let asked = 0;
+    const answer = { results: [{ id: 1, text: 'One' }], pagination: { more: true } };
+    const ajax = { transport: (_, done) => { if (asked++ === 0) done(answer); } };
     $('#far').select2({ ajax }).select2('open');
     await wait();
     assert.ok(rows().includes('<img src=x>'));
