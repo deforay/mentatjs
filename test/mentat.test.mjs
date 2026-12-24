@@ -51,6 +51,54 @@ for (const jquery of ['jquery3', 'jquery4']) {
     }
   });
 
+  const LONG = `<select id="one"><option value=""></option>${Array.from({ length: 5000 }, (_, i) => `<option value="${i}">Site ${i}</option>`).join('')}</select>`;
+
+  check('a long list draws page by page, and opens at the choice', LONG, async ({ $, rows }) => {
+    // The test page has no heights, so this puts the end of the list out of sight.
+    const { offset } = $.fn;
+    $.fn.offset = function (...values) {
+      return this.is('.select2-results__option--load-more') ? { top: 9999, left: 0 } : offset.apply(this, values);
+    };
+    $('#one').select2({ placeholder: 'Pick' }).select2('open');
+    await wait();
+    assert.ok(rows().length < 110);
+    $('#one').select2('close').val('700').trigger('change').select2('open');
+    await wait();
+    assert.ok(rows().includes('Site 700'));
+    $('.select2-search--dropdown input').val('4999').trigger('input');
+    await wait();
+    assert.deepEqual(rows(), ['Site 4999']);
+  });
+
+  check('groups, a matcher of the page and disabled options still work', `<select id="one"><optgroup label="Fruit"><option value="a">Apple</option>
+    <option value="b" disabled>Banana</option></optgroup><option value="c">Carrot</option></select>`, async ({ $, rows, pick }) => {
+    $('#one').select2().select2('open');
+    await wait();
+    assert.equal($('.select2-results__group').text(), 'Fruit');
+    pick('Banana');
+    assert.equal($('#one').val(), 'a');
+    pick('Carrot');
+    assert.equal($('#one').val(), 'c');
+    $('#one').select2({ matcher: (params, data) => (data.text === 'Carrot' ? data : null) }).select2('open');
+    await wait();
+    assert.deepEqual(rows(), ['Carrot']);
+  });
+
+  check('typeFirst shows the list from the first letter', FORM, async ({ $, window, rows, pick }) => {
+    $('#one').select2({ placeholder: 'Pick', typeFirst: true }).select2('open');
+    await wait();
+    assert.ok($('.select2-dropdown').hasClass('mentat-waiting'));
+    const search = window.document.activeElement;
+    assert.equal(search.placeholder, 'Banana');
+    search.value = 'app';
+    search.dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait();
+    assert.ok(!$('.select2-dropdown').hasClass('mentat-waiting'));
+    assert.deepEqual(rows(), ['Apple']);
+    pick('Apple');
+    assert.equal($('#one').val(), 'a');
+  });
+
   check('a multiple list keeps the order of its options', FORM, async ({ $, pick }) => {
     $('#many').select2().select2('open');
     await wait();

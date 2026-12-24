@@ -8,3 +8,34 @@ dialog .select2-container--open,
 .modal .select2-container--open {
   z-index: 1060;
 }
+
+/* typeFirst: the search box lies on the drawn box, and the list waits for a letter. */
+.mentat-type-first.mentat-waiting {
+  border-color: transparent;
+}
+
+.mentat-type-first.mentat-waiting .select2-results {
+  display: none;
+}
+
+.mentat-type-first .select2-search--dropdown {
+  position: absolute;
+  right: -1px;
+  bottom: 100%;
+  left: -1px;
+  height: var(--mentat-box-height, 28px);
+  padding: 0;
+}
+
+.mentat-type-first.select2-dropdown--above .select2-search--dropdown {
+  top: 100%;
+  bottom: auto;
+}
+
+.select2-container .mentat-type-first .select2-search__field {
+  height: 100%;
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid #66afe9;
+  border-radius: 4px;
+}

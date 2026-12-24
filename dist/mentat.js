@@ -1,5 +1,5 @@
 /*!
- * Mentat 0.1.1 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 0.2.0 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6470,6 +6470,7 @@ S2.define('jquery.select2',[
   'use strict';
 
   const select2 = $.fn.select2;
+  const PAGE = 100;
   const POP_UP = 'dialog, [role="dialog"], .modal';
 
   // Stored names can hold < > & as entities. A textarea reads them and builds no element.
@@ -6504,10 +6505,64 @@ S2.define('jquery.select2',[
     $(select).data('select2')?.$container.toggleClass('mentat-filled', filled);
   }
 
+  // Select2 draws every option when it opens, which is slow for thousands of them.
+  // It draws server results page by page, so this serves the options as such pages.
+  // The options are read again at each opening, so a list that was refilled is right.
+  function pagesOf(select, options) {
+    let left = [];
+    return {
+      processResults: (answer) => answer,
+      transport({ data: params }, done) {
+        const adapter = $(select).data('select2').dataAdapter;
+        if ((params.page || 1) === 1) {
+          left = Array.from(select.children).filter((child) => {
+            if (child instanceof HTMLOptionElement && !options.matcher) {
+              return select2.defaults.defaults.matcher(params, { text: child.text }) !== null;
+            }
+            return child.matches('option, optgroup') && adapter.matches(params, adapter.item($(child))) !== null;
+          });
+        }
+        // The first page reaches past the chosen option, so the list opens there.
+        const chosen = left.findIndex((child) => child.selected && child.value !== '');
+        const page = left.splice(0, Math.max(PAGE, chosen + PAGE / 2));
+        done({
+          results: page.map((child) => adapter.matches(params, adapter.item($(child)))),
+          pagination: { more: left.length > 0 },
+        });
+      },
+    };
+  }
+
   // Select2 moves the focus a moment after it opens, and loses a key typed before that.
   function focusSearch(select) {
     const drawn = $(select).data('select2');
     (drawn.dropdown.$search || drawn.selection.$search)?.[0].focus({ preventScroll: true });
+  }
+
+  // With typeFirst the user types in the box itself, and sees no list before the first letter.
+  function typeInBox(select) {
+    const { dropdown, $selection } = $(select).data('select2');
+    const panel = dropdown.$dropdown[0];
+    const search = dropdown.$search[0];
+    const showList = () => panel.classList.toggle('mentat-waiting', search.value === '');
+    search.placeholder = $selection.text().replace('×', '').trim();
+    panel.style.setProperty('--mentat-box-height', `${$selection[0].offsetHeight}px`);
+    if (!search.mentatReady) {
+      search.mentatReady = true;
+      // Before Select2 hears it, because it measures the list to place it.
+      search.addEventListener('input', showList, true);
+    }
+    showList();
+  }
+
+  // A letter typed on a closed single list opens it, and lands in the search box.
+  function openOnLetter(select, event) {
+    if (event.key?.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const drawn = $(select).data('select2');
+      if (!select.multiple && !drawn.isOpen()) {
+        drawn.open();
+      }
+    }
   }
 
   // Select2 escapes every option but builds the placeholder of a single list as HTML.
@@ -6526,7 +6581,14 @@ S2.define('jquery.select2',[
     if (options.decodeText) {
       options.escapeMarkup = (markup) => (typeof markup === 'string' ? escape(decode(markup)) : markup);
     }
+    const typeFirst = options.typeFirst && !select.multiple;
     delete options.decodeText;
+    delete options.typeFirst;
+    if (typeFirst) {
+      options.minimumInputLength ??= 1;
+      options.minimumResultsForSearch = 0;
+      options.dropdownCssClass = 'mentat-type-first';
+    }
     options.templateSelection = escapePlaceholder(options);
     if (!options.dropdownParent && !select.dataset.dropdownParent) {
       const popUp = select.closest(POP_UP);
@@ -6534,11 +6596,20 @@ S2.define('jquery.select2',[
         options.dropdownParent = $(popUp);
       }
     }
+    if (!options.ajax && !options.data && !options.dataAdapter && !select.dataset.ajaxUrl) {
+      options.ajax = pagesOf(select, options);
+    }
     forgetCopy(select);
     select2.call($(select), options);
     $(select).off('.mentat')
       .on('change.mentat', () => markFilled(select))
-      .on('select2:open.mentat', () => focusSearch(select));
+      .on('select2:open.mentat', () => {
+        if (typeFirst) {
+          typeInBox(select);
+        }
+        focusSearch(select);
+      });
+    $(select).data('select2').$selection.on('keydown', (event) => openOnLetter(select, event));
     markFilled(select);
   }
 
@@ -6570,6 +6641,6 @@ S2.define('jquery.select2',[
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '0.1.1';
+  mentat.version = '0.2.0';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));
