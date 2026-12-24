@@ -1,0 +1,116 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+function page(jquery, body) {
+  const { window } = new JSDOM(`<!DOCTYPE html><body>${body}`, { runScripts: 'outside-only', pretendToBeVisual: true });
+  window.eval(read(`node_modules/${jquery}/dist/jquery.js`));
+  window.eval(read('dist/mentat.min.js'));
+  const $ = window.$;
+  return {
+    window, $,
+    shown: (id) => $(id).next().find('.select2-selection__rendered').text().replace('×', '').trim(),
+    rows: () => Array.from($('.select2-results__option').toArray(), (row) => row.textContent),
+    pick: (text) => $('.select2-results__option').filter((_, row) => row.textContent === text).trigger('mouseup'),
+  };
+}
+
+const FORM = `<form>
+  <select id="one" name="one"><option value="">-- Select --</option><option value="a">Apple</option><option value="b" selected>Banana</option></select>
+  <select id="many" name="many[]" multiple><option value="1">One</option><option value="2">Two</option><option value="3" selected>Three</option></select>
+</form>`;
+
+for (const jquery of ['jquery3', 'jquery4']) {
+  const check = (name, body, run) => test(`${jquery}: ${name}`, async () => run(page(jquery, body)));
+
+  check('drawing changes nothing that the form sends', FORM, ({ $, shown }) => {
+    const before = $('form').serialize();
+    $('select').select2({ placeholder: 'Pick', allowClear: true });
+    assert.equal($('form').serialize(), before);
+    assert.equal(shown('#one'), 'Banana');
+  });
+
+  check('a pick is sent, with one change event', FORM, async ({ $, pick }) => {
+    let changes = 0;
+    $('#one').mentat().on('change', () => changes++).mentat('open');
+    await wait();
+    pick('Apple');
+    assert.equal($('#one').val(), 'a');
+    assert.equal(changes, 1);
+  });
+
+  check('a multiple list keeps the order of its options', FORM, async ({ $, pick }) => {
+    $('#many').select2().select2('open');
+    await wait();
+    pick('One');
+    assert.equal($('#many').serialize(), 'many%5B%5D=1&many%5B%5D=3');
+  });
+
+  check('a value set by code, and a refilled list, are shown', FORM, ({ $, shown }) => {
+    $('#one').select2();
+    $('#one').val('a').trigger('change');
+    assert.equal(shown('#one'), 'Apple');
+    $('#one').html('<option value="z" selected>Zed</option>').trigger('change');
+    assert.equal(shown('#one'), 'Zed');
+    assert.equal($('#one').select2('val'), 'z');
+  });
+
+  check('names from the server show as typed and never as markup', '<select id="far"></select>', async ({ $, rows, window }) => {
+    const names = ['Tom &amp; Jerry', '&lt;img src=x&gt;', '<img src=x>'];
+    const ajax = { transport: (_, done) => done({ results: names.map((text, id) => ({ id: id + 1, text })) }) };
+    $('#far').select2({ ajax, decodeText: true }).select2('open');
+    await wait();
+    assert.deepEqual(rows(), ['Tom & Jerry', '<img src=x>', '<img src=x>']);
+    assert.equal(window.document.querySelectorAll('img').length, 0);
+  });
+
+  check('names are escaped without decodeText too', '<select id="far"></select>', async ({ $, window }) => {
+    const ajax = { transport: (_, done) => done({ results: [{ id: 1, text: '<img src=x>' }] }) };
+    $('#far').select2({ ajax }).select2('open');
+    await wait();
+    assert.equal(window.document.querySelectorAll('img').length, 0);
+  });
+
+  check('the list opens inside the pop-up that holds it', `<div role="dialog" id="box">${FORM}</div>`, async ({ $ }) => {
+    $('#one').select2().select2('open');
+    await wait();
+    assert.equal($('#box > .select2-container--open').length, 1);
+  });
+
+  check('a copied row gets a dropdown of its own', `<div class="row">${FORM}</div>`, ({ $, shown }) => {
+    $('#one').select2();
+    const copy = $('.row').clone().appendTo('body');
+    const select = copy.find('#one').attr('id', 'copy');
+    select.select2();
+    assert.equal(copy.find('#copy ~ .select2-container').length, 1);
+    select.val('a').trigger('change');
+    assert.equal(shown('#copy'), 'Apple');
+    assert.equal(shown('#one'), 'Banana');
+  });
+
+  check('a filled dropdown is marked', FORM, ({ $ }) => {
+    $('#one').select2();
+    assert.ok($('#one').next().hasClass('mentat-filled'));
+    $('#one').val('').trigger('change');
+    assert.ok(!$('#one').next().hasClass('mentat-filled'));
+  });
+
+  check('texts are set once for the page', FORM, async ({ $, rows }) => {
+    $.fn.mentat.texts({ noResults: 'Aucun résultat' });
+    $('#one').select2().select2('open');
+    await wait();
+    $('.select2-search--dropdown input').val('qqq').trigger('input');
+    await wait();
+    assert.deepEqual(rows(), ['Aucun résultat']);
+  });
+
+  check('destroy brings the plain list back', FORM, ({ $ }) => {
+    $('#one').select2().select2('destroy');
+    assert.equal($('.select2-container').length, 0);
+    assert.ok(!$('#one').hasClass('select2-hidden-accessible'));
+  });
+}

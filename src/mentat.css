@@ -1,0 +1,10 @@
+
+/* Mentat: the list opens above a pop-up, and the box never outgrows its column. */
+.select2-container {
+  max-width: 100%;
+}
+
+dialog .select2-container--open,
+.modal .select2-container--open {
+  z-index: 1060;
+}

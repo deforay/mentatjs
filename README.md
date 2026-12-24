@@ -1,0 +1,39 @@
+# Mentat
+
+Mentat draws searchable dropdowns on jQuery pages. It contains the official [Select2](https://github.com/select2/select2), unchanged, and a small file of additions. It works on jQuery 3 and jQuery 4.
+
+## Use
+
+```html
+<link rel="stylesheet" href="mentat.css">
+<script src="jquery.min.js"></script>
+<script src="mentat.min.js"></script>
+<script>
+  $('#facility').mentat({ placeholder: 'Select facility', allowClear: true });
+</script>
+```
+
+Every [Select2 option, command and event](https://select2.org/configuration/options-api) works. A page that calls `.select2()` needs no change.
+
+## Additions
+
+| Addition | What it does |
+|---|---|
+| `decodeText: true` | Shows a stored name such as `Tom &amp; Jerry` as it was typed. The name never becomes markup. |
+| `$.fn.mentat.texts({...})` | Sets the texts of every dropdown on the page, such as `noResults` and `searching`. |
+| Pop-ups | The list opens inside the `dialog`, `[role="dialog"]` or `.modal` that holds the dropdown. |
+| Copied rows | A dropdown in a cloned row gets its own box. |
+| `.mentat-filled` | The box has this class while the dropdown has a value. |
+
+## Build and test
+
+```sh
+npm install
+npm test
+```
+
+To take a new Select2 release, change its version in `package.json` and run both commands again.
+
+## License
+
+MIT. Select2 is copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors.

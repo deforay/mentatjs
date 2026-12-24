@@ -1,0 +1,19 @@
+{
+  "name": "@deforay/mentat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Searchable dropdowns for jQuery pages. Built on Select2, and answers the same .select2() calls.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "jquery3": "npm:jquery@^3.7.1",
+    "jquery4": "npm:jquery@^4.1.0",
+    "jsdom": "^25.0.1",
+    "select2": "4.2.0",
+    "terser": "^5.51.4"
+  }
+}
