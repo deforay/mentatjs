@@ -41,7 +41,7 @@ If a short `dialog` cuts the list off, give the dialog the style `overflow: visi
 :root {
   --mentat-accent: #0f766e;
   --mentat-height: 38px;
-  --mentat-radius: 4px;
+  --mentat-radius: 0px;
 }
 ```
 
