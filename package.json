@@ -1,6 +1,6 @@
 {
   "name": "@deforay/mentat",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "description": "Searchable dropdowns for jQuery pages. Built on Select2, and answers the same .select2() calls.",
   "license": "MIT",

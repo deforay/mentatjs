@@ -71,14 +71,23 @@
     (drawn.dropdown.$search || drawn.selection.$search)?.[0].focus({ preventScroll: true });
   }
 
-  // With typeFirst the user types in the box itself, and sees no list before the first letter.
-  function typeInBox(select) {
+  // The user types in the box itself: the search field lies on the text of the box.
+  // With typeFirst no list shows before the first letter.
+  function typeInBox(select, typeFirst) {
     const { dropdown, $selection } = $(select).data('select2');
+    const text = $selection.find('.select2-selection__rendered')[0];
     const panel = dropdown.$dropdown[0];
-    const search = dropdown.$search[0];
+    const search = dropdown.$search?.[0];
+    if (!search || dropdown.$searchContainer[0].classList.contains('select2-search--hide')) {
+      return;
+    }
+    search.placeholder = $(text).text().replace('×', '').trim();
+    panel.style.setProperty('--mentat-box-height', `${$selection[0].offsetHeight - 2}px`);
+    panel.style.setProperty('--mentat-text-width', `${text.offsetWidth}px`);
+    if (!typeFirst) {
+      return;
+    }
     const showList = () => panel.classList.toggle('mentat-waiting', search.value === '');
-    search.placeholder = $selection.text().replace('×', '').trim();
-    panel.style.setProperty('--mentat-box-height', `${$selection[0].offsetHeight}px`);
     if (!search.mentatReady) {
       search.mentatReady = true;
       // Before Select2 hears it, because it measures the list to place it.
@@ -119,7 +128,6 @@
     if (typeFirst) {
       options.minimumInputLength ??= 1;
       options.minimumResultsForSearch = 0;
-      options.dropdownCssClass = 'mentat-type-first';
     }
     options.templateSelection = escapePlaceholder(options);
     if (!options.dropdownParent && !select.dataset.dropdownParent) {
@@ -136,8 +144,8 @@
     $(select).off('.mentat')
       .on('change.mentat', () => markFilled(select))
       .on('select2:open.mentat', () => {
-        if (typeFirst) {
-          typeInBox(select);
+        if (!select.multiple) {
+          typeInBox(select, typeFirst);
         }
         focusSearch(select);
       });
