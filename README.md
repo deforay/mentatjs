@@ -29,6 +29,20 @@ Every [Select2 option, command and event](https://select2.org/configuration/opti
 | Copied rows | A dropdown in a cloned row gets its own box. |
 | `.mentat-filled` | The box has this class while the dropdown has a value. |
 
+## Look
+
+`mentat.css` holds the whole look. Set these variables after it to match a project:
+
+```css
+:root {
+  --mentat-accent: #0f766e;
+  --mentat-height: 38px;
+  --mentat-radius: 4px;
+}
+```
+
+The top of `src/mentat.css` lists every variable.
+
 ## Build and test
 
 ```sh
