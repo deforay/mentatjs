@@ -57,6 +57,16 @@ npm test
 
 To take a new Select2 release, change its version in `package.json` and run both commands again.
 
+## Versions
+
+Each release has a tag, such as `v1.0.0`. Copy `dist/mentat.min.js` and `dist/mentat.css` from a tag into the project. `$.fn.mentat.version` tells which version a page runs.
+
+| Number | When it goes up |
+|---|---|
+| First | A page must change its code. |
+| Second | Mentat gets a new feature or a new Select2. |
+| Third | Mentat gets a fix. |
+
 ## License
 
 [MIT](LICENSE). Mentat includes Select2, which has its own [MIT license](LICENSE-select2.md).

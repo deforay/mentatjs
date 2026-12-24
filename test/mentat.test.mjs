@@ -209,6 +209,10 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.deepEqual(rows(), ['Aucun résultat']);
   });
 
+  check('a page can ask for the version', FORM, ({ $ }) => {
+    assert.equal($.fn.mentat.version, JSON.parse(read('package.json')).version);
+  });
+
   check('destroy brings the plain list back', FORM, ({ $ }) => {
     $('#one').select2().select2('destroy');
     assert.equal($('.select2-container').length, 0);
