@@ -1,5 +1,5 @@
 /*!
- * Mentat 1.2.0 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 1.2.1 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6471,7 +6471,7 @@ S2.define('jquery.select2',[
 const editable = (function () {
   'use strict';
 
-  const ROWS = 100;
+  const ROWS = 1000;
   const ARROW = 34;
   const texts = { useTyped: 'Use %s', orSelect: 'Or select' };
   const boxes = new WeakMap();
@@ -6570,17 +6570,21 @@ const editable = (function () {
 
   function take(index) {
     const input = field;
-    const { value } = rows[index];
+    const box = boxes.get(input);
+    const value = rows[index].value ?? input.value;
     close();
-    // The browser sends the change event for typed text itself, when the user leaves the field.
-    if (value !== null && value !== input.value) {
-      boxes.get(input).picked = value;
+    if (value !== input.value) {
       input.value = value;
       picking = true;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       picking = false;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (!box.typed) {
+      return;
     }
+    // Typed text counts as entered here too, as with the Enter key in a plain field.
+    box.typed = false;
+    box.picked = value;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function draw(className, text) {
@@ -6675,7 +6679,7 @@ const editable = (function () {
   const listeners = {
     input: (event) => {
       if (!picking) {
-        boxes.get(event.currentTarget).picked = null;
+        Object.assign(boxes.get(event.currentTarget), { picked: null, typed: true });
         open(event.currentTarget, false);
       }
     },
@@ -6688,7 +6692,7 @@ const editable = (function () {
         event.stopImmediatePropagation();
       }
       if (event.isTrusted) {
-        box.picked = null;
+        Object.assign(box, { picked: null, typed: false });
       }
     },
     mousemove: (event) => {
@@ -6987,7 +6991,7 @@ const editable = (function () {
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '1.2.0';
+  mentat.version = '1.2.1';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));
 }());

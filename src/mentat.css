@@ -25,10 +25,9 @@
   display: block;
 }
 
-/* The list opens above a pop-up. */
-dialog .select2-container--open,
-.modal .select2-container--open {
-  z-index: 1060;
+/* The list hangs in the pop-up, beside its content. A page can give that content a layer of its own. */
+:is(dialog, [role="dialog"], .modal) :is(.select2-container--open, .mentat-list) {
+  z-index: 100000;
 }
 
 /* The box */

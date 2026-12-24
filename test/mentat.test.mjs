@@ -181,6 +181,21 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.deepEqual(rows(), []);
   });
 
+  check('editable: Enter on typed text sends its change event at once, and only one', RESULT, (page) => {
+    const { field, seen, type, key } = box(page);
+    for (const text of ['40', 'Target Not Detected']) {
+      type(text);
+      key('Enter');
+      assert.equal(field.value, text);
+      assert.equal(seen.pop(), text);
+      assert.equal(seen.length, 0);
+    }
+    // Opened and closed again with nothing typed.
+    key('ArrowDown');
+    key('Enter');
+    assert.equal(seen.length, 0);
+  });
+
   check('editable: text inside a preset does not pick it', RESULT, (page) => {
     const { field, type, key, marked } = box(page);
     type('detected');

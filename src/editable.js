@@ -2,7 +2,7 @@
 const editable = (function () {
   'use strict';
 
-  const ROWS = 100;
+  const ROWS = 1000;
   const ARROW = 34;
   const texts = { useTyped: 'Use %s', orSelect: 'Or select' };
   const boxes = new WeakMap();
@@ -101,17 +101,21 @@ const editable = (function () {
 
   function take(index) {
     const input = field;
-    const { value } = rows[index];
+    const box = boxes.get(input);
+    const value = rows[index].value ?? input.value;
     close();
-    // The browser sends the change event for typed text itself, when the user leaves the field.
-    if (value !== null && value !== input.value) {
-      boxes.get(input).picked = value;
+    if (value !== input.value) {
       input.value = value;
       picking = true;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       picking = false;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (!box.typed) {
+      return;
     }
+    // Typed text counts as entered here too, as with the Enter key in a plain field.
+    box.typed = false;
+    box.picked = value;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function draw(className, text) {
@@ -206,7 +210,7 @@ const editable = (function () {
   const listeners = {
     input: (event) => {
       if (!picking) {
-        boxes.get(event.currentTarget).picked = null;
+        Object.assign(boxes.get(event.currentTarget), { picked: null, typed: true });
         open(event.currentTarget, false);
       }
     },
@@ -219,7 +223,7 @@ const editable = (function () {
         event.stopImmediatePropagation();
       }
       if (event.isTrusted) {
-        box.picked = null;
+        Object.assign(box, { picked: null, typed: false });
       }
     },
     mousemove: (event) => {
