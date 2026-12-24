@@ -19,6 +19,35 @@ Open `demo/index.html` in a browser to see each feature.
 
 If a short `dialog` cuts the list off, give the dialog the style `overflow: visible`. If a dropdown is drawn while it is hidden, set `width: '100%'`.
 
+## Editable box
+
+```html
+<input id="result" name="result" list="results">
+<datalist id="results">
+  <option value="Target Not Detected">Target Not Detected</option>
+  <option value="&lt; 40">&lt; 40</option>
+</datalist>
+<script>
+  $('#result').mentat({ placeholder: 'Type or select' });
+</script>
+```
+
+The user types a value or selects a preset. The arrow in its own button marks the box as editable. The field stays an ordinary text field.
+
+| Key | What it does |
+|---|---|
+| Enter | Takes the marked row. A number stays as typed, so `40` never becomes `< 40`. The start of a preset marks it, if no other preset starts the same way. |
+| Tab | Keeps the typed text. |
+| Up, Down | Show every preset and move between them. |
+| Escape | Closes the list and keeps the typed text. |
+
+| Option | Type | Description | Default |
+|---|---|---|---|
+| `placeholder` | string | The hint in the empty field. | The `placeholder` of the field |
+| `presets` | array or function | The presets, in place of a `datalist`. | The `datalist` of the field |
+
+Mentat reads the presets at each opening, so a page can refill the `datalist`. `$('#result').mentat('open')`, `'close'` and `'destroy'` work as on a dropdown. `$.fn.mentat.texts({ useTyped: 'Use %s', orSelect: 'Or select' })` sets the two texts of the list.
+
 ## Additions
 
 | Addition | What it does |

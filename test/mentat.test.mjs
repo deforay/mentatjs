@@ -134,6 +134,149 @@ for (const jquery of ['jquery3', 'jquery4']) {
     });
   }
 
+  const RESULT = `<form><input id="result" name="result" list="results" value="">
+    <datalist id="results"><option value="">-- Select --</option><option value="Target Not Detected">Target Not Detected</option><option value="&lt; 40">&lt; 40</option><option value="HPV 16">HPV 16</option></datalist></form>`;
+  const box = ({ $, window }) => {
+    const field = $('#result').mentat({ placeholder: 'Type or select' })[0];
+    const seen = [];
+    field.addEventListener('change', () => seen.push(field.value));
+    return {
+      field,
+      seen,
+      type(text) {
+        field.focus();
+        field.value = text;
+        field.dispatchEvent(new window.Event('input', { bubbles: true }));
+      },
+      key(key) {
+        const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        field.dispatchEvent(event);
+        return event.defaultPrevented;
+      },
+      rows: () => Array.from(window.document.querySelectorAll('.mentat-row'), (row) => row.textContent),
+      marked: () => window.document.querySelector('.mentat-row[aria-selected]')?.textContent,
+    };
+  };
+
+  check('editable: a typed number stays as typed', RESULT, (page) => {
+    const { field, type, key, rows, marked } = box(page);
+    for (const text of ['40', '< 4', '.5', '1250']) {
+      type(text);
+      assert.equal(marked(), `Use ${text}`);
+      assert.equal(key('Enter'), true);
+      assert.equal(field.value, text);
+      assert.deepEqual(rows(), []);
+    }
+    assert.equal(page.$('form').serialize(), 'result=1250');
+  });
+
+  check('editable: the start of a word picks its preset, with one change event', RESULT, (page) => {
+    const { field, seen, type, key, rows, marked } = box(page);
+    type('tar');
+    assert.deepEqual(rows(), ['Use tar', 'Target Not Detected']);
+    assert.equal(marked(), 'Target Not Detected');
+    key('Enter');
+    assert.equal(field.value, 'Target Not Detected');
+    assert.deepEqual(seen, ['Target Not Detected']);
+    assert.deepEqual(rows(), []);
+  });
+
+  check('editable: text inside a preset does not pick it', RESULT, (page) => {
+    const { field, type, key, marked } = box(page);
+    type('detected');
+    assert.equal(marked(), 'Use detected');
+    key('Enter');
+    assert.equal(field.value, 'detected');
+  });
+
+  check('editable: Enter does not guess between two presets', RESULT, (page) => {
+    page.$('#results').append(['HPV 18', 'Anti-C', 'Anti-c'].map((name) => `<option value="${name}">${name}</option>`));
+    const { field, type, key, marked } = box(page);
+    type('hpv 1');
+    assert.equal(marked(), 'Use hpv 1');
+    key('Enter');
+    assert.equal(field.value, 'hpv 1');
+    type('hpv 18');
+    key('Enter');
+    assert.equal(field.value, 'HPV 18');
+    for (const text of ['Anti-C', 'Anti-c', 'ANTI-C']) {
+      type(text);
+      key('Enter');
+      assert.equal(field.value, text);
+    }
+  });
+
+  check('editable: Enter on an empty or closed field picks nothing', RESULT, (page) => {
+    const { field, key } = box(page);
+    field.focus();
+    assert.equal(key('Enter'), false);
+    key('ArrowDown');
+    key('Enter');
+    assert.equal(field.value, '');
+  });
+
+  check('editable: leaving the field keeps the typed text', RESULT, (page) => {
+    const { field, type, rows } = box(page);
+    type('tar');
+    field.blur();
+    assert.equal(field.value, 'tar');
+    assert.deepEqual(rows(), []);
+  });
+
+  check('editable: the arrow keys show every preset and pick one', RESULT, (page) => {
+    const { field, type, key, rows, marked } = box(page);
+    type('HPV 16');
+    assert.deepEqual(rows(), ['HPV 16']);
+    key('Escape');
+    key('ArrowDown');
+    assert.deepEqual(rows(), ['Target Not Detected', '< 40', 'HPV 16']);
+    assert.equal(marked(), 'HPV 16');
+    key('ArrowDown');
+    key('ArrowDown');
+    key('Enter');
+    assert.equal(field.value, '< 40');
+  });
+
+  check('editable: a refilled list shows its new presets, never as markup', RESULT, (page) => {
+    const { type, rows } = box(page);
+    page.$('#results').empty().append(page.$('<option>').val('<img src=x>').text('<img src=x>'));
+    type('<img');
+    assert.deepEqual(rows(), ['Use <img', '<img src=x>']);
+    assert.equal(page.window.document.querySelectorAll('.mentat-list img').length, 0);
+  });
+
+  check('editable: a disabled or read-only field opens no list', RESULT, (page) => {
+    const { field, key, rows } = box(page);
+    for (const state of ['disabled', 'readOnly']) {
+      field[state] = true;
+      key('ArrowDown');
+      page.$(field).mentat('open');
+      assert.deepEqual(rows(), []);
+      field[state] = false;
+    }
+  });
+
+  check('editable: a copied field works, and destroy gives the field back', RESULT, (page) => {
+    const { field } = box(page);
+    const copy = page.$(field).clone().attr('id', 'copy').appendTo('form').mentat();
+    copy.mentat('open');
+    assert.equal(page.$('.mentat-row').length, 3);
+    copy.mentat('destroy');
+    assert.equal(copy.attr('list'), 'results');
+    assert.equal(copy.is('.mentat-editable, [role]'), false);
+    assert.equal(page.$('.mentat-row').length, 0);
+  });
+
+  check('editable: the page sets its two texts, and other fields stay alone', RESULT, (page) => {
+    page.$.fn.mentat.texts({ useTyped: 'Utiliser %s', orSelect: 'Ou choisir', noResults: 'Rien' });
+    const { type, rows } = box(page);
+    type('4');
+    assert.deepEqual(rows(), ['Utiliser 4', '< 40']);
+    assert.equal(page.$('.mentat-note').text(), 'Ou choisir');
+    const plain = page.$('<input type="text">').appendTo('form').mentat();
+    assert.equal(plain.is('.mentat-editable'), false);
+  });
+
   check('a multiple list has no such cross without allowClear', FORM, ({ $ }) => {
     $('#many').select2({ placeholder: 'Pick' });
     assert.equal($('#many').next().find('.select2-selection__clear').length, 0);

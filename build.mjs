@@ -15,7 +15,7 @@ const notice = `/*!
  */
 `;
 const own = read('src/mentat.js').replaceAll('__MENTAT_VERSION__', version);
-const script = `${read('node_modules/select2/dist/js/select2.js')}\n${own}`;
+const script = `${read('node_modules/select2/dist/js/select2.js')}\n(function () {\n${read('src/editable.js')}${own}}());\n`;
 
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/mentat.js', notice + script);

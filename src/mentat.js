@@ -183,18 +183,24 @@
       if (options === 'destroy') {
         this.off('.mentat');
       }
-      return select2.call(this, options, ...values);
+      const fields = this.filter('input');
+      fields.each((_, input) => editable.command(input, options));
+      const selects = this.not(fields);
+      return fields.length > 0 && selects.length === 0 ? this : select2.call(selects, options, ...values);
     }
     // The drawn box has the class "select2", so $('.select2') finds it as well.
     return this.each(function () {
       if (this instanceof HTMLSelectElement) {
         draw(this, options);
+      } else if (this instanceof HTMLInputElement) {
+        editable.attach(this, options);
       }
     });
   }
 
   // Sets the texts of every dropdown on the page: noResults, searching, and so on.
-  mentat.texts = function (texts) {
+  mentat.texts = function ({ useTyped, orSelect, ...texts }) {
+    Object.assign(editable.texts, useTyped && { useTyped }, orSelect && { orSelect });
     const language = {};
     for (const [name, text] of Object.entries(texts)) {
       language[name] = typeof text === 'function' ? text : () => text;

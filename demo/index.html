@@ -65,6 +65,12 @@
     <select id="tags" name="tags[]" class="fruit" multiple></select>
   </section>
   <section>
+    <h2><label for="editable">Type or select</label></h2>
+    <p>Type 40, or the start of a preset. The arrow shows every preset.</p>
+    <input id="editable" name="editable" list="presets">
+    <datalist id="presets"><option>Target Not Detected</option><option>&lt; 20</option><option>&lt; 40</option></datalist>
+  </section>
+  <section>
     <h2><label for="disabled">Disabled</label></h2>
     <p>The value shows, and cannot change.</p>
     <select id="disabled" name="disabled" disabled><option>Banana</option></select>
@@ -118,6 +124,7 @@
   $('#type').mentat({ placeholder: 'Type a site number', typeFirst: true });
   $('#group').mentat({ placeholder: 'Select a result' });
   $('#tags').mentat({ placeholder: 'Type a value', tags: true });
+  $('#editable').mentat({ placeholder: 'Type or select' });
   $('#disabled').mentat();
   $('#look').mentat({ placeholder: 'Select a fruit' });
   $('#inside').mentat({ placeholder: 'Select a fruit', width: '100%' });
@@ -146,7 +153,7 @@
   });
 
   const show = () => $('#sent').text(decodeURIComponent($('#form').serialize()).replaceAll('&', '\n').replaceAll('+', ' '));
-  $('#form').on('change', 'select', show);
+  $('#form').on('change', 'select, input', show);
   $('#set').on('click', () => $('#single').val('Mango').trigger('change'));
   $('#open').on('click', () => $('#box')[0].showModal());
   $('#close').on('click', () => $('#box')[0].close());
