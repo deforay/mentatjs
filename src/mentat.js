@@ -48,7 +48,8 @@
     const { templateSelection, escapeMarkup } = { ...select2.defaults.defaults, ...options };
     return (item, container) => {
       const content = templateSelection(item, container);
-      return container === undefined && typeof content === 'string' ? escapeMarkup(content) : content;
+      const isElement = content instanceof Node || content instanceof $;
+      return container !== undefined || isElement ? content : escapeMarkup(String(content ?? ''));
     };
   }
 

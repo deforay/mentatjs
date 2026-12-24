@@ -93,6 +93,25 @@ for (const jquery of ['jquery3', 'jquery4']) {
     }
   });
 
+  check('a placeholder that is a list of texts never becomes markup', '<select id="one"><option value=""></option></select>', ({ $, window }) => {
+    $('#one').attr('data-placeholder', '{"id":"","text":["<img src=x>"]}').select2();
+    assert.equal(window.document.querySelectorAll('img').length, 0);
+  });
+
+  check('a template can draw the placeholder with an element', '<select id="one"><option value=""></option></select>', ({ $ }) => {
+    $('#one').select2({ placeholder: 'Pick', templateSelection: (item) => $('<b>').text(item.text) });
+    assert.equal($('#one').next().find('b').first().text(), 'Pick');
+  });
+
+  check('the loading text never becomes markup', '<select id="far"></select>', async ({ $, rows, window }) => {
+    $.fn.mentat.texts({ loadingMore: '<img src=x>' });
+    const ajax = { transport: (_, done) => done({ results: [{ id: 1, text: 'One' }], pagination: { more: true } }) };
+    $('#far').select2({ ajax }).select2('open');
+    await wait();
+    assert.ok(rows().includes('<img src=x>'));
+    assert.equal(window.document.querySelectorAll('img').length, 0);
+  });
+
   check('a template of the page still draws the choice', FORM, ({ $ }) => {
     $('#one').select2({ templateSelection: (item) => $('<b>').text(item.text) });
     assert.equal($('#one').next().find('b').first().text(), 'Banana');
