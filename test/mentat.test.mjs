@@ -259,6 +259,37 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.deepEqual([...$('#many').val()], ['3', 'Four']);
   });
 
+  const FIVE = `<form><select id="five" name="five[]" multiple>${['A', 'B', 'C', 'D', '&lt;b&gt;E'].map((name) => `<option>${name}</option>`).join('')}</select></form>`;
+  const count = ({ $ }) => $('.mentat-count').toArray().map((element) => element.textContent).join();
+
+  check('more than three choices show as a number, and the form still sends them all', FIVE, (page) => {
+    const { $ } = page;
+    $('#five').val(['A', 'B', 'C']).mentat();
+    assert.equal(count(page), '');
+    $('#five').val(['A', 'B', 'C', '<b>E']).trigger('change');
+    assert.equal(count(page), '4 selected');
+    assert.equal($('.mentat-count').attr('title'), 'A\nB\nC\n<b>E');
+    assert.equal(new URLSearchParams($('form').serialize()).getAll('five[]').length, 4);
+    $('#five').val(['A']).trigger('change.select2');
+    assert.equal(count(page), '');
+    assert.equal($('.mentat-counted').length, 0);
+  });
+
+  check('countAfter works per project, per call and per list', FIVE, (page) => {
+    const { $ } = page;
+    const five = () => $('#five').val(['A', 'B', 'C', 'D', '<b>E']);
+    five().mentat({ countAfter: 0 });
+    assert.equal(count(page), '');
+    five().mentat({ countAfter: 4 });
+    assert.equal(count(page), '5 selected');
+    $.fn.mentat.defaults.set('countAfter', 5);
+    $.fn.mentat.texts({ selected: '%s choisis' });
+    five().mentat();
+    assert.equal(count(page), '');
+    five().attr('data-count-after', '2').mentat();
+    assert.equal(count(page), '5 choisis');
+  });
+
   check('editable: text inside a preset does not pick it', RESULT, (page) => {
     const { field, type, key, marked } = box(page);
     type('detected');

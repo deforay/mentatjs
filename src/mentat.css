@@ -233,6 +233,18 @@
   margin-top: -2px;
 }
 
+/* More choices than countAfter: their number stands in for their names. */
+.select2-container--default .mentat-counted .select2-selection__rendered .select2-selection__choice {
+  display: none;
+}
+
+.mentat-count {
+  display: inline-block;
+  padding: 0 4px 0 6px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
 .select2-container--default .select2-results > .select2-results__options {
   max-height: 264px;
   padding: 0;

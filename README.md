@@ -75,6 +75,7 @@ Mentat reads the presets at each opening, so a page can refill the `datalist`. `
 | `typeFirst: true` | No list shows before the first letter. For single lists. |
 | Letters | A letter typed on a closed single list opens it and starts the search. |
 | Clear all | With `allowClear: true` and a `placeholder`, a cross removes every choice of a multiple list. |
+| `countAfter: 3` | With more choices than this, a multiple list shows `4 selected` in place of the names. The names stay in the tooltip, and the open list ticks them. The default is 3, and `0` always shows the names. Set it for one list with `data-count-after`, or for every list with `$.fn.mentat.defaults.set('countAfter', 5)`. `$.fn.mentat.texts({ selected: '%s selected' })` sets the text. |
 | Long lists | The list draws 100 options at a time and adds more as the user scrolls. |
 | Pop-ups | The list opens inside the `dialog`, `[role="dialog"]` or `.modal` that holds the dropdown. |
 | Focus | The search box has the focus as soon as the list opens. |

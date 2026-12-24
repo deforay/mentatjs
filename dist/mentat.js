@@ -1,5 +1,5 @@
 /*!
- * Mentat 1.3.1 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 1.4.0 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6847,6 +6847,8 @@ const editable = (function ($) {
 
   const select2 = $.fn.select2;
   const PAGE = 100;
+  const COUNT_AFTER = 3;
+  const texts = { selected: '%s selected' };
   const POP_UP = 'dialog, [role="dialog"], .modal';
 
   // Stored names can hold < > & as entities. A textarea reads them and builds no element.
@@ -6879,6 +6881,24 @@ const editable = (function ($) {
   function markFilled(select) {
     const filled = Array.from(select.selectedOptions).some((option) => option.value.trim() !== '');
     $(select).data('select2')?.$container.toggleClass('mentat-filled', filled);
+  }
+
+  // With more choices than the limit, a multiple list shows their number in place of their names.
+  // The names stay in the tooltip, and the open list ticks them.
+  function countChoices(select, limit) {
+    const { $selection } = $(select).data('select2');
+    const box = $selection[0];
+    const names = Array.from(box.querySelectorAll('.select2-selection__choice__display'), (name) => name.textContent);
+    const isCounted = limit > 0 && names.length > limit;
+    box.querySelector('.mentat-count')?.remove();
+    box.classList.toggle('mentat-counted', isCounted);
+    if (isCounted) {
+      const count = document.createElement('li');
+      count.className = 'mentat-count';
+      count.textContent = texts.selected.replace('%s', names.length);
+      count.title = names.join('\n');
+      box.querySelector('.select2-selection__rendered').append(count);
+    }
   }
 
   // Select2 draws every option when it opens, which is slow for thousands of them.
@@ -6986,6 +7006,8 @@ const editable = (function ($) {
       options.escapeMarkup = (markup) => (typeof markup === 'string' ? escape(decode(markup)) : markup);
     }
     const typeFirst = options.typeFirst && !select.multiple;
+    const countAfter = Number(select.dataset.countAfter ?? options.countAfter ?? select2.defaults.defaults.countAfter ?? COUNT_AFTER);
+    delete options.countAfter;
     delete options.decodeText;
     delete options.typeFirst;
     if (typeFirst) {
@@ -7015,6 +7037,8 @@ const editable = (function ($) {
     const { $selection } = $(select).data('select2');
     $selection.on('keydown', (event) => openOnLetter(select, event));
     if (select.multiple) {
+      $(select).data('select2').on('selection:update', () => countChoices(select, countAfter));
+      countChoices(select, countAfter);
       for (const type of ['mousedown', 'keydown']) {
         $selection[0].addEventListener(type, (event) => clearAll(select, event), true);
       }
@@ -7049,20 +7073,21 @@ const editable = (function ($) {
   }
 
   // Sets the texts of every dropdown on the page: noResults, searching, and so on.
-  mentat.texts = function ({ useTyped, orSelect, ...texts }) {
+  mentat.texts = function ({ useTyped, orSelect, selected, ...others }) {
     Object.assign(editable.texts, useTyped && { useTyped }, orSelect && { orSelect });
+    Object.assign(texts, selected && { selected });
     const language = {};
-    for (const [name, text] of Object.entries(texts)) {
+    for (const [name, text] of Object.entries(others)) {
       language[name] = typeof text === 'function' ? text : () => text;
     }
-    if (typeof texts.loadingMore === 'string') {
+    if (typeof others.loadingMore === 'string') {
       // The one text that Select2 does not escape.
-      language.loadingMore = () => escape(texts.loadingMore);
+      language.loadingMore = () => escape(others.loadingMore);
     }
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '1.3.1';
+  mentat.version = '1.4.0';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));
 }());
