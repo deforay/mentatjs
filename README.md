@@ -22,6 +22,7 @@ Every [Select2 option, command and event](https://select2.org/configuration/opti
 | `decodeText: true` | Shows a stored name such as `Tom &amp; Jerry` as it was typed. The name never becomes markup. |
 | `$.fn.mentat.texts({...})` | Sets the texts of every dropdown on the page, such as `noResults` and `searching`. |
 | Pop-ups | The list opens inside the `dialog`, `[role="dialog"]` or `.modal` that holds the dropdown. |
+| Focus | The search box has the focus as soon as the list opens. |
 | Copied rows | A dropdown in a cloned row gets its own box. |
 | `.mentat-filled` | The box has this class while the dropdown has a value. |
 

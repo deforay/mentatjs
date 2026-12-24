@@ -36,6 +36,12 @@
     $(select).data('select2')?.$container.toggleClass('mentat-filled', filled);
   }
 
+  // Select2 moves the focus a moment after it opens, and loses a key typed before that.
+  function focusSearch(select) {
+    const drawn = $(select).data('select2');
+    (drawn.dropdown.$search || drawn.selection.$search)?.[0].focus({ preventScroll: true });
+  }
+
   function draw(select, given) {
     const options = { ...given };
     if (options.decodeText) {
@@ -50,14 +56,16 @@
     }
     forgetCopy(select);
     select2.call($(select), options);
-    $(select).off('change.mentat').on('change.mentat', () => markFilled(select));
+    $(select).off('.mentat')
+      .on('change.mentat', () => markFilled(select))
+      .on('select2:open.mentat', () => focusSearch(select));
     markFilled(select);
   }
 
   function mentat(options, ...values) {
     if (typeof options === 'string') {
       if (options === 'destroy') {
-        this.off('change.mentat');
+        this.off('.mentat');
       }
       return select2.call(this, options, ...values);
     }

@@ -43,6 +43,14 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal(changes, 1);
   });
 
+  check('the search box has the focus as soon as the list opens', FORM, ({ $, window }) => {
+    for (const id of ['#one', '#many']) {
+      $(id).select2().select2('open');
+      assert.ok(window.document.activeElement.classList.contains('select2-search__field'), id);
+      $(id).select2('close');
+    }
+  });
+
   check('a multiple list keeps the order of its options', FORM, async ({ $, pick }) => {
     $('#many').select2().select2('open');
     await wait();
