@@ -106,6 +106,21 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal($('#many').serialize(), 'many%5B%5D=1&many%5B%5D=3');
   });
 
+  check('a cross removes every choice, with one change event', FORM, ({ $, window }) => {
+    let changes = 0;
+    $('#many').val(['1', '2', '3']).select2({ placeholder: 'Pick', allowClear: true }).on('change', () => changes++);
+    const cross = $('#many').next().find('.select2-selection__clear')[0];
+    cross.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    assert.deepEqual(Array.from($('#many').val()), []);
+    assert.equal(changes, 1);
+    assert.equal($('#many').next().find('.select2-selection__clear').length, 0);
+  });
+
+  check('a multiple list has no such cross without allowClear', FORM, ({ $ }) => {
+    $('#many').select2({ placeholder: 'Pick' });
+    assert.equal($('#many').next().find('.select2-selection__clear').length, 0);
+  });
+
   check('a value set by code, and a refilled list, are shown', FORM, ({ $, shown }) => {
     $('#one').select2();
     $('#one').val('a').trigger('change');

@@ -28,6 +28,7 @@ If a short `dialog` cuts the list off, give the dialog the style `overflow: visi
 | Search | The user types in the box itself. The list has no search field of its own. |
 | `typeFirst: true` | No list shows before the first letter. For single lists. |
 | Letters | A letter typed on a closed single list opens it and starts the search. |
+| Clear all | With `allowClear: true` and a `placeholder`, a cross removes every choice of a multiple list. |
 | Long lists | The list draws 100 options at a time and adds more as the user scrolls. |
 | Pop-ups | The list opens inside the `dialog`, `[role="dialog"]` or `.modal` that holds the dropdown. |
 | Focus | The search box has the focus as soon as the list opens. |

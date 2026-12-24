@@ -1,5 +1,5 @@
 /*!
- * Mentat 1.0.0 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 1.1.0 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6574,6 +6574,20 @@ S2.define('jquery.select2',[
     }
   }
 
+  // Select2 sends one change event per choice when it clears a multiple list. This sends one.
+  function clearAll(select, event) {
+    if (event.button !== 0 || select.disabled || !event.target.closest('.select2-selection__clear')) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const clearing = $.Event('select2:clearing');
+    $(select).trigger(clearing);
+    if (!clearing.isDefaultPrevented()) {
+      $(select).val([]).trigger('input').trigger('change').trigger('select2:clear');
+    }
+  }
+
   // Select2 escapes every option but builds the placeholder of a single list as HTML.
   // It passes no container for a placeholder, which tells the two apart.
   function escapePlaceholder(options) {
@@ -6617,7 +6631,11 @@ S2.define('jquery.select2',[
         }
         focusSearch(select);
       });
-    $(select).data('select2').$selection.on('keydown', (event) => openOnLetter(select, event));
+    const { $selection } = $(select).data('select2');
+    $selection.on('keydown', (event) => openOnLetter(select, event));
+    if (select.multiple) {
+      $selection[0].addEventListener('mousedown', (event) => clearAll(select, event), true);
+    }
     markFilled(select);
   }
 
@@ -6649,6 +6667,6 @@ S2.define('jquery.select2',[
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '1.0.0';
+  mentat.version = '1.1.0';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));

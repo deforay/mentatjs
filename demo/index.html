@@ -31,7 +31,7 @@
   </section>
   <section>
     <h2><label for="multiple">Multiple</label></h2>
-    <p>Pick several. The form sends them in the order of the list.</p>
+    <p>Pick several. The cross at the end removes them all.</p>
     <select id="multiple" name="fruits[]" class="fruit" multiple></select>
   </section>
   <section>
@@ -114,7 +114,7 @@
   $('#long, #type').html(`<option value=""></option>${sites}`);
 
   $('#single').mentat({ placeholder: 'Select a fruit', allowClear: true });
-  $('#multiple').val(['Apple', 'Mango']).mentat({ placeholder: 'Select fruits' });
+  $('#multiple').val(['Apple', 'Mango']).mentat({ placeholder: 'Select fruits', allowClear: true });
   $('#type').mentat({ placeholder: 'Type a site number', typeFirst: true });
   $('#group').mentat({ placeholder: 'Select a result' });
   $('#tags').mentat({ placeholder: 'Type a value', tags: true });
