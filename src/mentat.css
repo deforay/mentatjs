@@ -21,6 +21,11 @@
   text-align: left;
 }
 
+/* The box fills its container, so the list opens right below it. */
+.select2-container > .selection {
+  display: block;
+}
+
 /* The list opens above a pop-up. */
 dialog .select2-container--open,
 .modal .select2-container--open {

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mentat demo</title>
+<link rel="stylesheet" href="../dist/mentat.css">
+<style>
+  body { max-width: 960px; margin: 0 auto; padding: 32px 20px 200px; color: #1f2937; font: 15px/1.5 system-ui, sans-serif; background: #f8fafc; }
+  h1 { margin: 0; font-size: 28px; }
+  h2 { margin: 0 0 2px; font-size: 16px; }
+  p { margin: 0 0 10px; color: #6b7280; font-size: 14px; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 24px; }
+  section, dialog { padding: 18px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
+  dialog { overflow: visible; }
+  select { width: 100%; }
+  button { padding: 7px 14px; font: inherit; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; }
+  output { display: block; white-space: pre-line; min-height: 1.5em; margin-top: 10px; font: 13px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+  .warm { --mentat-accent: #b45309; --mentat-ring: rgba(180, 83, 9, .18); --mentat-height: 42px; --mentat-radius: 12px; }
+</style>
+</head>
+<body>
+<h1>Mentat</h1>
+<p>Searchable dropdowns for jQuery pages, built on Select2. <a href="https://github.com/deforay/mentatjs">Source and README</a></p>
+
+<form id="form"><main>
+  <section>
+    <h2><label for="single">Single</label></h2>
+    <p>Type to search. Clear it with the cross.</p>
+    <select id="single" name="fruit" class="fruit"></select>
+  </section>
+  <section>
+    <h2><label for="multiple">Multiple</label></h2>
+    <p>Pick several. The form sends them in the order of the list.</p>
+    <select id="multiple" name="fruits[]" class="fruit" multiple></select>
+  </section>
+  <section>
+    <h2><label for="long">20,000 options</label></h2>
+    <p>The list draws 100 at a time.</p>
+    <select id="long" name="site"></select>
+    <output id="speed"></output>
+  </section>
+  <section>
+    <h2><label for="type">Type first</label></h2>
+    <p>Type in the box, such as "777". No list shows before that.</p>
+    <select id="type" name="typed"></select>
+  </section>
+  <section>
+    <h2><label for="group">Groups</label></h2>
+    <p>One option is disabled.</p>
+    <select id="group" name="result">
+      <option value=""></option>
+      <optgroup label="Viral load"><option>Suppressed</option><option>Not suppressed</option><option disabled>Invalid</option></optgroup>
+      <optgroup label="Other"><option>Failed</option></optgroup>
+    </select>
+  </section>
+  <section>
+    <h2><label for="server">Results from a server</label></h2>
+    <p>One stored name holds code. It shows as text and does not run.</p>
+    <select id="server" name="person"></select>
+  </section>
+  <section>
+    <h2><label for="tags">New values</label></h2>
+    <p>Type a value that is not in the list, then press Enter.</p>
+    <select id="tags" name="tags[]" class="fruit" multiple></select>
+  </section>
+  <section>
+    <h2><label for="disabled">Disabled</label></h2>
+    <p>The value shows, and cannot change.</p>
+    <select id="disabled" name="disabled" disabled><option>Banana</option></select>
+  </section>
+  <section class="warm">
+    <h2><label for="look">Another look</label></h2>
+    <p>Four CSS variables change the box.</p>
+    <select id="look" name="look" class="fruit"></select>
+  </section>
+  <section>
+    <h2>In a pop-up</h2>
+    <p>The list opens above the pop-up that holds it.</p>
+    <button type="button" id="open">Open the pop-up</button>
+  </section>
+  <section>
+    <h2>Changed by code</h2>
+    <p>The box follows the list.</p>
+    <button type="button" id="set">Set the first one to Mango</button>
+  </section>
+  <section>
+    <h2>What the form sends</h2>
+    <p>This is the data of the plain lists.</p>
+    <output id="sent"></output>
+  </section>
+</main></form>
+
+<dialog id="box">
+  <h2><label for="inside">Fruit</label></h2>
+  <p>Escape closes the list first.</p>
+  <div style="width: 280px"><select id="inside" class="fruit"></select></div>
+  <p></p><button type="button" id="close">Close</button>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@4.1.0/dist/jquery.min.js" integrity="sha384-UGSi5euAzE1p4sK41+yKs3vtdPcidmaW6fY2NUITZkjIPyMVUUYB/BV4A5Oa8uu2" crossorigin="anonymous"></script>
+<script src="../dist/mentat.min.js"></script>
+<script>
+  const fruit = ['Apple', 'Banana', 'Cherry', 'Mango', 'Orange', 'Papaya', 'Pineapple'];
+  $('.fruit').append(new Option('', '')).each(function () {
+    for (const name of fruit) {
+      this.add(new Option(name, name));
+    }
+    if (this.multiple) {
+      this.remove(0);
+    }
+  });
+  const sites = Array.from({ length: 20000 }, (_, i) => `<option value="${i + 1}">Site ${i + 1}</option>`).join('');
+  $('#long, #type').html(`<option value=""></option>${sites}`);
+
+  $('#single').mentat({ placeholder: 'Select a fruit', allowClear: true });
+  $('#multiple').val(['Apple', 'Mango']).mentat({ placeholder: 'Select fruits' });
+  $('#type').mentat({ placeholder: 'Type a site number', typeFirst: true });
+  $('#group').mentat({ placeholder: 'Select a result' });
+  $('#tags').mentat({ placeholder: 'Type a value', tags: true });
+  $('#disabled').mentat();
+  $('#look').mentat({ placeholder: 'Select a fruit' });
+  $('#inside').mentat({ placeholder: 'Select a fruit', width: '100%' });
+
+  // The time from the call to the drawn list.
+  let started = 0;
+  $('#long').mentat({ placeholder: 'Select a site' })
+    .on('select2:opening', () => { started = performance.now(); })
+    .on('select2:open', () => requestAnimationFrame(() => {
+      $('#speed').text(`It opened in ${Math.round(performance.now() - started)} ms.`);
+    }));
+
+  // Stands in for a server that answers with stored names.
+  const people = ['Tom &amp; Jerry', 'Ana Silva', '<img src=x onerror="alert(1)">', 'Li Wei'];
+  $('#server').mentat({
+    placeholder: 'Search a name',
+    decodeText: true,
+    ajax: {
+      transport: ({ data }, done) => {
+        const wanted = (data.term || '').toLowerCase();
+        const found = people.filter((name) => name.toLowerCase().includes(wanted));
+        const timer = setTimeout(() => done({ results: found.map((text) => ({ id: text, text })) }), 300);
+        return { abort: () => clearTimeout(timer) };
+      },
+    },
+  });
+
+  const show = () => $('#sent').text(decodeURIComponent($('#form').serialize()).replaceAll('&', '\n').replaceAll('+', ' '));
+  $('#form').on('change', 'select', show);
+  $('#set').on('click', () => $('#single').val('Mango').trigger('change'));
+  $('#open').on('click', () => $('#box')[0].showModal());
+  $('#close').on('click', () => $('#box')[0].close());
+  show();
+</script>
+</body>
+</html>

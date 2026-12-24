@@ -15,6 +15,10 @@ Mentat draws searchable dropdowns on jQuery pages. It contains the official [Sel
 
 Every [Select2 option, command and event](https://select2.org/configuration/options-api) works. A page that calls `.select2()` needs no change.
 
+Open `demo/index.html` in a browser to see each feature.
+
+If a short `dialog` cuts the list off, give the dialog the style `overflow: visible`. If a dropdown is drawn while it is hidden, set `width: '100%'`.
+
 ## Additions
 
 | Addition | What it does |
