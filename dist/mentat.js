@@ -6510,12 +6510,23 @@ S2.define('jquery.select2',[
     (drawn.dropdown.$search || drawn.selection.$search)?.[0].focus({ preventScroll: true });
   }
 
+  // Select2 escapes every option but builds the placeholder of a single list as HTML.
+  // It passes no container for a placeholder, which tells the two apart.
+  function escapePlaceholder(options) {
+    const { templateSelection, escapeMarkup } = { ...select2.defaults.defaults, ...options };
+    return (item, container) => {
+      const content = templateSelection(item, container);
+      return container === undefined && typeof content === 'string' ? escapeMarkup(content) : content;
+    };
+  }
+
   function draw(select, given) {
     const options = { ...given };
     if (options.decodeText) {
       options.escapeMarkup = (markup) => (typeof markup === 'string' ? escape(decode(markup)) : markup);
     }
     delete options.decodeText;
+    options.templateSelection = escapePlaceholder(options);
     if (!options.dropdownParent && !select.dataset.dropdownParent) {
       const popUp = select.closest(POP_UP);
       if (popUp) {
@@ -6547,6 +6558,10 @@ S2.define('jquery.select2',[
     const language = {};
     for (const [name, text] of Object.entries(texts)) {
       language[name] = typeof text === 'function' ? text : () => text;
+    }
+    if (typeof texts.loadingMore === 'string') {
+      // The one text that Select2 does not escape.
+      language.loadingMore = () => escape(texts.loadingMore);
     }
     select2.defaults.set('language', language);
   };

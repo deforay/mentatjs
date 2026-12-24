@@ -83,6 +83,21 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal(window.document.querySelectorAll('img').length, 0);
   });
 
+  check('a placeholder never becomes markup', '<select id="one"><option value=""></option></select>', ({ $, shown, window }) => {
+    const text = '<img src=x>';
+    for (const options of [{ placeholder: text }, { placeholder: { id: '', text } }, { placeholder: text, decodeText: true }, {}]) {
+      $('#one').attr('data-placeholder', options.placeholder ? null : text).removeData('placeholder').select2(options);
+      assert.equal(shown('#one'), text);
+      assert.equal(window.document.querySelectorAll('img').length, 0);
+      $('#one').select2('destroy');
+    }
+  });
+
+  check('a template of the page still draws the choice', FORM, ({ $ }) => {
+    $('#one').select2({ templateSelection: (item) => $('<b>').text(item.text) });
+    assert.equal($('#one').next().find('b').first().text(), 'Banana');
+  });
+
   check('the list opens inside the pop-up that holds it', `<div role="dialog" id="box">${FORM}</div>`, async ({ $ }) => {
     $('#one').select2().select2('open');
     await wait();
