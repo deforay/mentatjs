@@ -137,6 +137,14 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal(shown('#one'), 'Banana');
   });
 
+  check('a page can draw everything with the class select2 twice', FORM, ({ $, shown }) => {
+    $('select').addClass('select2');
+    $('.select2').select2();
+    $('.select2').select2({ placeholder: 'Pick' });
+    assert.equal($('.select2-container').length, 2);
+    assert.equal(shown('#one'), 'Banana');
+  });
+
   check('a filled dropdown is marked', FORM, ({ $ }) => {
     $('#one').select2();
     assert.ok($('#one').next().hasClass('mentat-filled'));

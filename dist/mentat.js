@@ -1,5 +1,5 @@
 /*!
- * Mentat 0.1.0 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 0.1.1 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6549,8 +6549,11 @@ S2.define('jquery.select2',[
       }
       return select2.call(this, options, ...values);
     }
+    // The drawn box has the class "select2", so $('.select2') finds it as well.
     return this.each(function () {
-      draw(this, options);
+      if (this instanceof HTMLSelectElement) {
+        draw(this, options);
+      }
     });
   }
 
@@ -6567,6 +6570,6 @@ S2.define('jquery.select2',[
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '0.1.0';
+  mentat.version = '0.1.1';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));

@@ -81,8 +81,11 @@
       }
       return select2.call(this, options, ...values);
     }
+    // The drawn box has the class "select2", so $('.select2') finds it as well.
     return this.each(function () {
-      draw(this, options);
+      if (this instanceof HTMLSelectElement) {
+        draw(this, options);
+      }
     });
   }
 
