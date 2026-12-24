@@ -106,9 +106,14 @@
     }
   }
 
-  // Select2 sends one change event per choice when it clears a multiple list. This sends one.
+  // Select2 sends one change event per choice when it clears a multiple list, and then
+  // chooses the blank option. This sends one event and leaves nothing chosen.
   function clearAll(select, event) {
-    if (event.button !== 0 || select.disabled || !event.target.closest('.select2-selection__clear')) {
+    const cross = event.currentTarget.querySelector('.select2-selection__clear');
+    const wanted = event.type === 'keydown'
+      ? event.key === 'Delete' && event.target.value === '' && !$(select).data('select2').isOpen()
+      : event.button === 0 && cross?.contains(event.target);
+    if (!wanted || !cross || select.disabled) {
       return;
     }
     event.preventDefault();
@@ -166,7 +171,9 @@
     const { $selection } = $(select).data('select2');
     $selection.on('keydown', (event) => openOnLetter(select, event));
     if (select.multiple) {
-      $selection[0].addEventListener('mousedown', (event) => clearAll(select, event), true);
+      for (const type of ['mousedown', 'keydown']) {
+        $selection[0].addEventListener(type, (event) => clearAll(select, event), true);
+      }
     }
     markFilled(select);
   }

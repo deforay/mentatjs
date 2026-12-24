@@ -1,5 +1,5 @@
 /*!
- * Mentat 1.1.0 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 1.1.1 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6574,9 +6574,14 @@ S2.define('jquery.select2',[
     }
   }
 
-  // Select2 sends one change event per choice when it clears a multiple list. This sends one.
+  // Select2 sends one change event per choice when it clears a multiple list, and then
+  // chooses the blank option. This sends one event and leaves nothing chosen.
   function clearAll(select, event) {
-    if (event.button !== 0 || select.disabled || !event.target.closest('.select2-selection__clear')) {
+    const cross = event.currentTarget.querySelector('.select2-selection__clear');
+    const wanted = event.type === 'keydown'
+      ? event.key === 'Delete' && event.target.value === '' && !$(select).data('select2').isOpen()
+      : event.button === 0 && cross?.contains(event.target);
+    if (!wanted || !cross || select.disabled) {
       return;
     }
     event.preventDefault();
@@ -6634,7 +6639,9 @@ S2.define('jquery.select2',[
     const { $selection } = $(select).data('select2');
     $selection.on('keydown', (event) => openOnLetter(select, event));
     if (select.multiple) {
-      $selection[0].addEventListener('mousedown', (event) => clearAll(select, event), true);
+      for (const type of ['mousedown', 'keydown']) {
+        $selection[0].addEventListener(type, (event) => clearAll(select, event), true);
+      }
     }
     markFilled(select);
   }
@@ -6667,6 +6674,6 @@ S2.define('jquery.select2',[
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '1.1.0';
+  mentat.version = '1.1.1';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));

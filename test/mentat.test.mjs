@@ -116,6 +116,24 @@ for (const jquery of ['jquery3', 'jquery4']) {
     assert.equal($('#many').next().find('.select2-selection__clear').length, 0);
   });
 
+  for (const way of ['the cross', 'the Delete key']) {
+    check(`${way} never chooses the blank option of a multiple list`, FORM, ({ $, window }) => {
+      let changes = 0;
+      $('#many').prepend('<option value="">-- Select --</option>').val(['1', '2']);
+      $('#many').select2({ placeholder: 'Pick', allowClear: true }).on('change', () => changes++);
+      const $box = $('#many').next();
+      if (way === 'the cross') {
+        const press = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        $box.find('.select2-selection__clear')[0].dispatchEvent(press);
+      } else {
+        const key = new window.KeyboardEvent('keydown', { key: 'Delete', keyCode: 46, which: 46, bubbles: true, cancelable: true });
+        $box.find('.select2-search__field')[0].dispatchEvent(key);
+      }
+      assert.deepEqual(Array.from($('#many').val()), []);
+      assert.equal(changes, 1);
+    });
+  }
+
   check('a multiple list has no such cross without allowClear', FORM, ({ $ }) => {
     $('#many').select2({ placeholder: 'Pick' });
     assert.equal($('#many').next().find('.select2-selection__clear').length, 0);
