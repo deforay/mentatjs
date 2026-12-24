@@ -81,7 +81,7 @@ dialog .select2-container--open,
 .select2-container--default .select2-selection--single .select2-selection__arrow {
   position: static;
   order: 3;
-  width: 26px;
+  width: 34px;
   height: 100%;
 }
 

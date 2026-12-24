@@ -1,5 +1,5 @@
 /*!
- * Mentat 0.4.0 | MIT License | https://github.com/deforay/mentatjs
+ * Mentat 0.4.1 | MIT License | https://github.com/deforay/mentatjs
  * Includes Select2 4.2.0 | MIT License | https://github.com/select2/select2
  * Copyright (c) 2012-2017 Kevin Brown, Igor Vaynberg, and Select2 contributors
  */
@@ -6649,6 +6649,6 @@ S2.define('jquery.select2',[
     select2.defaults.set('language', language);
   };
 
-  mentat.version = '0.4.0';
+  mentat.version = '0.4.1';
   $.fn.mentat = $.fn.select2 = Object.assign(mentat, select2);
 }(jQuery));
